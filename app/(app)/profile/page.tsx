@@ -29,6 +29,8 @@ export default async function ProfilePage() {
 
       <div className="actions">
         <Link className="ghost" href="/change-password">Change password</Link>
+        <Link className="ghost" href="/security-question">Password recovery</Link>
+        {profile.role === 'admin' && <Link className="ghost" href="/users">User management</Link>}
         <SignOutButton />
       </div>
     </section>

@@ -29,9 +29,14 @@ Not in this phase: creating or editing entries, drafts, sync.
 
 ## Phase 3 — accounts
 
-- Forgot password: `get_security_question` → `reset_password_with_answer`, with the existing lockout.
-- Set up / change security question: `set_security_question`.
-- Admin user management: `admin_create_invite`, `admin_update_user`, `set_user_role`, `admin_reset_password`, `admin_delete_user`.
+Done:
+- Forgot password: `get_security_question` → `reset_password_with_answer`, with the server's lockout and its own messages.
+- Security question setup and change from the profile, using `set_security_question`.
+- Admin user management at `/users`: role changes, temporary-password resets, deletion, and new accounts (`admin_create_invite` + a one-off signup client).
+
+Left:
+- Admin edit of another user's QE name, home location and Employee ID (`admin_update_user`).
+- `/signup` for the first Admin on an empty project (`workspace_has_admin`).
 
 ## Phase 4 — output
 

@@ -21,8 +21,10 @@ Phase 1 — the work app:
 - Forced password change calls `change_password`; the flag blocks the audit screens until it is done.
 - New entry and edit entry for all 12 stages, saved through `push_records` with `base_rev` so a newer copy on another device is never overwritten. Drafts stay on the device, one per INDUS ID + REF NO + stage, and are dropped when the report is saved.
 - Lookup fields (TSP, district, ZPM) are plain text for now; the master-name pickers come with account management.
+- Password recovery: `get_security_question` on the public screen, `reset_password_with_answer` to set a new password, and the security question is set or changed from the profile with the current password.
+- Admin user management: every account, role changes, temporary-password resets, account deletion, and new accounts through `admin_create_invite` plus a one-off signup client that never touches the Admin's session.
 
-Not yet built, in order: password recovery and account management, reports and exports, travel allowance, lab checks. See `docs/pwa-plan.md`.
+Not yet built, in order: editing another user's name, Employee ID and home location, reports and exports, travel allowance, lab checks. See `docs/pwa-plan.md`.
 
 ## Requirements
 

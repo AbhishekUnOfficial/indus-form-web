@@ -264,3 +264,36 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); 
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Accounts */
+.auth-links { margin: 12px 0 0; font-size: 13px; }
+.auth-links a { color: var(--brand); }
+.user-manage > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.user-manage > summary::-webkit-details-marker { display: none; }
+.user-manage > summary:hover { background: var(--canvas); }
+.user-controls { display: grid; gap: 16px; padding: 4px 4px 20px; }
+.inline-control { display: flex; flex-wrap: wrap; gap: 8px; }
+.inline-control input { flex: 1 1 180px; }
+.inline-control select { flex: 0 0 auto; }
+.field-help { color: var(--muted); font-size: 12px; }
+.danger-button {
+  justify-self: start;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--danger-line);
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.danger-button:hover { background: #fdeaea; }

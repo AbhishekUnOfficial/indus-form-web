@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { emailForEmployeeId } from '@/lib/auth/employee-email';
 
@@ -124,6 +125,9 @@ export function LoginWorkspace({ notice }: { notice?: string }) {
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <p className="auth-links">
+          <Link href="/forgot">Forgot password?</Link>
+        </p>
         {error && <p className="note error" role="alert">{error}</p>}
       </section>
     </main>

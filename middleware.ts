@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getPublicEnvironment } from '@/lib/env/public';
 
-const PUBLIC_PATHS = new Set(['/login']);
+const PUBLIC_PATHS = new Set(['/login', '/forgot']);
 
 /**
  * Refreshes the Supabase session cookie and keeps signed-out visitors on the
