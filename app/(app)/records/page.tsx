@@ -42,13 +42,15 @@ export default async function RecordsPage({
     <section>
       <div className="page-head">
         <h1>Saved entries</h1>
-        {!error && (
-          <p className="page-count">
-            {records.length}
-            {records.length === PAGE_SIZE ? '+' : ''} {records.length === 1 ? 'entry' : 'entries'}
-          </p>
-        )}
+        <Link className="button-link" href="/records/new">New entry</Link>
       </div>
+
+      {!error && (
+        <p className="page-count">
+          {records.length}
+          {records.length === PAGE_SIZE ? '+' : ''} {records.length === 1 ? 'entry' : 'entries'}
+        </p>
+      )}
 
       {error && (
         <p className="note error" role="alert">

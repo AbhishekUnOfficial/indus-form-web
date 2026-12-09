@@ -19,8 +19,10 @@ Phase 1 — the work app:
 - Entry detail built from the stage form definitions ported from `app/lib/stages.dart`, so field labels match the Flutter forms.
 - Profile screen and sign out.
 - Forced password change calls `change_password`; the flag blocks the audit screens until it is done.
+- New entry and edit entry for all 12 stages, saved through `push_records` with `base_rev` so a newer copy on another device is never overwritten. Drafts stay on the device, one per INDUS ID + REF NO + stage, and are dropped when the report is saved.
+- Lookup fields (TSP, district, ZPM) are plain text for now; the master-name pickers come with account management.
 
-Not yet built, in order: creating and editing entries with drafts (`push_records`), password recovery and account management, reports and exports, travel allowance, lab checks. See `docs/pwa-plan.md`.
+Not yet built, in order: password recovery and account management, reports and exports, travel allowance, lab checks. See `docs/pwa-plan.md`.
 
 ## Requirements
 

@@ -45,7 +45,10 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
   return (
     <section>
       <Link className="back" href="/records">Saved entries</Link>
-      <h1 className="record-title">{recordTitle(record)}</h1>
+      <div className="detail-head">
+        <h1 className="record-title">{recordTitle(record)}</h1>
+        <Link className="button-link" href={`/records/${record.id}/edit`}>Edit</Link>
+      </div>
       <p className="record-meta">
         <span className="row-stage">{stageDisplay(record.stage)}</span>
         <span>{formatAuditDate(record.auditDate)}</span>
