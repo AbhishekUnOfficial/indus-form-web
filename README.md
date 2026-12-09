@@ -1,3 +1,64 @@
 # Indus Form PWA
 
-Migrated from `AbhishekUnOfficial/indus-form-pwa` as the working PWA repository. The existing Flutter repository and Supabase database are not modified.
+A clean, separate PWA implementation for Indus Form. The existing Flutter repository is the read-only reference for verified business rules; this repository does not modify or replace it. The existing Supabase project remains the intended backend.
+
+## Current status
+
+Phase 1 — foundation and verified Employee ID login:
+- Next.js App Router + TypeScript.
+- Responsive Employee ID + password login.
+- Employee ID to synthetic Supabase email mapping matches the Flutter implementation exactly.
+- Loads the signed-in employee's own profile using the authenticated user ID; Admin/Engineer role comes from `profiles.role`.
+- Restores and signs out the Supabase browser session.
+- Detects missing employee profiles and refuses to leave the user signed in without one.
+- Displays the forced-password-change state; the password-change workflow is not yet implemented.
+- Installable PWA manifest and minimal service worker.
+- Service worker caches only the offline fallback and static app assets; it does not cache API responses, authenticated pages, audit records or photos.
+- Environment variable examples and server/browser separation.
+
+This is not yet the full audit application. Audit forms, admin management, password recovery/change screens, local drafts, data access and synchronization remain unimplemented.
+
+## Requirements
+
+- Node.js 20.9 or newer.
+- npm 10 or newer.
+
+## Local setup
+
+```bash
+cp .env.example .env.local
+# Fill in the existing Supabase project URL and publishable/anon key.
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Environment and secrets
+
+- `.env.local` is local-only and ignored by Git.
+- `.env.example` contains variable names only.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are browser-visible project configuration; database RLS remains mandatory.
+- `SUPABASE_SERVICE_ROLE_KEY` is server-only and must never be prefixed with `NEXT_PUBLIC_` or imported into client modules. The current login does not need it.
+- Production and preview values belong in the hosting provider's environment settings.
+
+## Development principles
+
+1. One implementation per business rule; shared services are the only database boundary.
+2. Existing Supabase schema is reused only after migration/RLS review. No schema migration is applied by this app.
+3. No full-table downloads. Reads must be scoped, paginated and revision-aware.
+4. No automatic audit-data pull on route navigation or idle timers.
+5. A retry must be idempotent and must not create a second audit.
+6. Local drafts and unconfirmed changes are separate from authoritative server records.
+7. The service worker must never cache sensitive API or audit data.
+8. Do not add admin features that the product owner has explicitly rejected (Submission Review or Dynamic Module Management).
+
+## Authentication contract
+
+See [docs/authentication-contract.md](docs/authentication-contract.md) for the source-verified sign-in, profile, role, password-reset and session boundaries.
+
+## Verification status
+
+- Pure logic tests: 9/9 passed.
+- Full TypeScript, lint and production build: not yet verified because npm dependency installation timed out in this environment.
+- No production Supabase migrations or data were changed.
