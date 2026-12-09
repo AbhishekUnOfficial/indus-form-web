@@ -21,3 +21,6 @@ coverage/
 playwright-report/
 test-results/
 .vercel
+
+# Local design review records
+.unslop-anything/

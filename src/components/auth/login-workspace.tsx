@@ -21,10 +21,10 @@ function readableAuthError(message: string): string {
     return 'Employee ID or password is incorrect.';
   }
   if (normalized.includes('email not confirmed')) {
-    return 'This account needs an administrator to check its Supabase confirmation settings.';
+    return 'Ask an Admin to confirm your account.';
   }
   if (normalized.includes('network') || normalized.includes('fetch')) {
-    return 'Unable to connect. Check your internet connection and try again.';
+    return 'No connection. Check your internet and try again.';
   }
   return message;
 }
@@ -47,7 +47,7 @@ export function LoginWorkspace() {
     try {
       supabase = getSupabaseBrowserClient();
     } catch {
-      setError('Supabase is not configured. Add the project URL and publishable key to the deployment environment.');
+      setError('This app is not configured yet. Contact an Admin.');
       setLoading(false);
       return () => { active = false; };
     }
@@ -99,9 +99,7 @@ export function LoginWorkspace() {
         if (!active) return;
         if (queryError || !data) {
           setProfile(null);
-          setProfileError(
-            'Your Supabase login succeeded, but your employee profile could not be loaded. Contact an Admin.',
-          );
+          setProfileError('Signed in, but your employee profile is missing. Ask an Admin to check it.');
           setProfileLoading(false);
           await supabase.auth.signOut();
           return;
@@ -123,7 +121,7 @@ export function LoginWorkspace() {
       .catch(async () => {
         if (!active) return;
         setProfile(null);
-        setProfileError('Unable to load your employee profile. Check your connection and try again.');
+        setProfileError('Could not load your profile. Check your connection and try again.');
         setProfileLoading(false);
         await supabase.auth.signOut();
       });
@@ -161,14 +159,14 @@ export function LoginWorkspace() {
         return;
       }
       if (!data.session) {
-        setError('Supabase did not return a signed-in session.');
+        setError('Sign-in did not return a session. Try again.');
         return;
       }
 
       setPassword('');
       setSession(data.session);
     } catch {
-      setError('Unable to sign in right now. Check your connection and try again.');
+      setError('Could not sign in. Check your connection and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -178,117 +176,106 @@ export function LoginWorkspace() {
     setError('');
     const { error: signOutError } = await getSupabaseBrowserClient().auth.signOut();
     if (signOutError) {
-      setError('Could not sign out cleanly. Please retry while connected.');
+      setError('Could not sign out. Check your connection and try again.');
       return;
     }
     setSession(null);
     setProfile(null);
   }
 
+  /* eslint-disable-next-line @next/next/no-img-element -- the app icon is an SVG, which next/image will not optimise */
+  const mark = <img className="mark" src="/icons/icon.svg" alt="" width={32} height={32} />;
+
   if (loading) {
-    return <main className="page-shell"><section className="loading-panel" role="status">Restoring your session…</section></main>;
+    return (
+      <main className="page">
+        <section className="panel" role="status">Restoring your session.</section>
+      </main>
+    );
   }
 
   if (session && profileLoading) {
-    return <main className="page-shell"><section className="loading-panel" role="status">Verifying your employee profile…</section></main>;
+    return (
+      <main className="page">
+        <section className="panel" role="status">Loading your profile.</section>
+      </main>
+    );
   }
 
   if (session && profile) {
     return (
-      <main className="page-shell">
-        <section className="workspace-panel" aria-labelledby="workspace-title">
-          <div className="workspace-topline">
-            <div className="brand-mark" aria-hidden="true">I</div>
-            <button className="text-button" type="button" onClick={handleSignOut}>Sign out</button>
+      <main className="page">
+        <section className="panel" aria-labelledby="workspace-title">
+          <div className="topline">
+            <div className="app-id">{mark}<span>Indus Form</span></div>
+            <button className="ghost" type="button" onClick={handleSignOut}>Sign out</button>
           </div>
-          <p className="eyebrow">SIGNED IN WORKSPACE</p>
-          <h1 id="workspace-title">Welcome, {profile.qe_name || profile.employee_id}</h1>
-          <p className="workspace-copy">Your employee identity has been verified by Supabase.</p>
-          <dl className="profile-details">
+          <h1 className="workspace-title" id="workspace-title">
+            {profile.qe_name || profile.employee_id}
+          </h1>
+          <dl className="details">
             <div><dt>Employee ID</dt><dd>{profile.employee_id}</dd></div>
             <div><dt>Role</dt><dd>{profile.role === 'admin' ? 'Admin' : 'Engineer'}</dd></div>
             <div><dt>Home location</dt><dd>{profile.home_location || 'Not set'}</dd></div>
           </dl>
-          {profile.must_change_password ? (
-            <p className="warning-note" role="alert">
-              Your password was reset by an Admin. You must change it before using the audit workspace.
-              The password-change screen is a separate next step and is not bypassed here.
-            </p>
-          ) : (
-            <p className="setup-note" role="status">
-              Authentication is connected. Audit screens and data operations are not enabled yet.
+          {profile.must_change_password && (
+            <p className="note warning" role="alert">
+              Your password was reset by an Admin. Change it before you use the audit screens.
             </p>
           )}
-          {profileError && <p className="error-note" role="alert">{profileError}</p>}
-          {error && <p className="error-note" role="alert">{error}</p>}
+          <p className="note">Audit screens are not available in this build yet.</p>
+          {profileError && <p className="note error" role="alert">{profileError}</p>}
+          {error && <p className="note error" role="alert">{error}</p>}
         </section>
       </main>
     );
   }
 
   return (
-    <main className="page-shell">
-      <section className="login-layout" aria-labelledby="page-title">
-        <div className="brand-panel">
-          <div className="brand-mark" aria-hidden="true">I</div>
-          <p className="eyebrow">FIELD AUDIT WORKSPACE</p>
-          <h1 id="page-title">Indus Form</h1>
-          <p className="brand-copy">
-            A focused workspace for telecom site audits, field records and reporting.
-          </p>
-          <div className="feature-list" aria-label="Application principles">
-            <div><span className="feature-dot" /> One consistent audit workflow</div>
-            <div><span className="feature-dot" /> Secure employee access</div>
-            <div><span className="feature-dot" /> Controlled, change-driven sync</div>
+    <main className="page">
+      <section className="panel" aria-labelledby="sign-in-title">
+        <header className="app-header">
+          {mark}
+          <div>
+            <h1 id="sign-in-title">Indus Form</h1>
+            <p className="app-purpose">Telecom site audits</p>
           </div>
-          <p className="brand-footnote">Built for the field. Designed to stay clear.</p>
-        </div>
-        <div className="form-panel">
-          <div className="form-heading">
-            <p className="eyebrow">WELCOME BACK</p>
-            <h2>Sign in to continue</h2>
-            <p>Use your employee credentials to access Indus Form.</p>
-          </div>
-          <form className="login-form" onSubmit={handleSignIn}>
+        </header>
+        <form onSubmit={handleSignIn}>
+          <div className="field">
             <label htmlFor="employee-id">Employee ID</label>
             <input
               id="employee-id"
               name="employeeId"
               autoComplete="username"
-              placeholder="Enter employee ID"
+              autoCapitalize="characters"
+              spellCheck={false}
               value={employeeId}
               onChange={(event) => setEmployeeId(event.target.value)}
               disabled={submitting}
               required
             />
+          </div>
+          <div className="field">
             <label htmlFor="password">Password</label>
             <input
               id="password"
               name="password"
               type="password"
               autoComplete="current-password"
-              placeholder="Enter password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={submitting}
               required
             />
-            <button type="submit" disabled={submitting}>
-              {submitting ? 'Signing in…' : 'Sign in'}
-            </button>
-          </form>
-          {error && <p className="error-note" role="alert">{error}</p>}
-          {profileError && <p className="error-note" role="alert">{profileError}</p>}
-          <p className="setup-note">
-            Sign-in uses your existing Indus Form Supabase account. No email address or OTP is required.
-          </p>
-          <div className="security-note">
-            <span aria-hidden="true">◆</span>
-            Your role and permissions are loaded from your protected employee profile.
           </div>
-        </div>
+          <button className="primary" type="submit" disabled={submitting}>
+            {submitting ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+        {error && <p className="note error" role="alert">{error}</p>}
+        {profileError && <p className="note error" role="alert">{profileError}</p>}
       </section>
-      <footer className="page-footer">INDUS FORM <span>·</span> PWA</footer>
     </main>
   );
 }
