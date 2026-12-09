@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detailRows, formatAuditDate, toAuditRecord } from '../src/lib/records/record.ts';
+import { recordsHref } from '../src/lib/records/filter.ts';
+
+const row = {
+  id: 'rec-1',
+  k_indus: 'AB-1',
+  k_ref: 'R-2',
+  k_stage: 'T1',
+  k_date: '2026-12-09',
+  updated_at_ts: '2026-12-09T10:00:00+00:00',
+  doc: {
+    indus_id: 'AB-1',
+    ref_no: 'R-2',
+    stage: 'T1',
+    stage_details: {
+      audit_date: '2026-12-09',
+      qe_name: 'Anish Kumar',
+      site_name: 'Rampur',
+      tower_height: '42',
+      punch_points: 'Mast bent\nCable tray loose',
+    },
+  },
+};
+
+test('reads identity from the generated columns and the document', () => {
+  const record = toAuditRecord(row);
+  assert.equal(record.indusId, 'AB-1');
+  assert.equal(record.refNo, 'R-2');
+  assert.equal(record.stage, 'T1');
+  assert.equal(record.auditDate, '2026-12-09');
+  assert.equal(record.siteName, 'Rampur');
+  assert.equal(record.qeName, 'Anish Kumar');
+});
+
+test('a malformed document still yields a usable record', () => {
+  const record = toAuditRecord({ ...row, doc: 'not json' });
+  assert.equal(record.siteName, '');
+  assert.deepEqual(record.details, {});
+});
+
+test('field rows keep stage-form order and hide header fields', () => {
+  const labels = detailRows(toAuditRecord(row)).map((entry) => entry.label);
+  assert.ok(!labels.includes('Audit date'));
+  assert.ok(!labels.includes('Site name'));
+  assert.ok(labels.includes('Tower height (m)'));
+  assert.ok(labels.indexOf('ZPM name') < labels.indexOf('Tower height (m)'));
+});
+
+test('list fields become entries and unknown keys are kept at the end', () => {
+  const record = toAuditRecord({
+    ...row,
+    doc: {
+      ...row.doc,
+      stage_details: { ...row.doc.stage_details, site_notes: 'gate locked' },
+    },
+  });
+  const rows = detailRows(record);
+  const punch = rows.find((entry) => entry.label === 'Open punch points');
+  assert.deepEqual(punch?.entries, ['Mast bent', 'Cable tray loose']);
+  assert.equal(rows.at(-1)?.label, 'Site notes');
+  assert.equal(rows.at(-1)?.value, 'gate locked');
+});
+
+test('audit dates format deterministically and non-dates pass through', () => {
+  assert.equal(formatAuditDate('2026-12-09'), '9 Dec 2026');
+  assert.equal(formatAuditDate(''), 'No date');
+  assert.equal(formatAuditDate('Not dated'), 'Not dated');
+});
+
+test('filter links only carry valid ISO dates', () => {
+  assert.equal(recordsHref({}), '/records');
+  assert.equal(recordsHref({ stage: 'C3' }), '/records?stage=C3');
+  assert.equal(
+    recordsHref({ stage: 'C3', from: '2026-12-01', to: '2026-12-09' }),
+    '/records?stage=C3&from=2026-12-01&to=2026-12-09',
+  );
+  assert.equal(recordsHref({ from: 'yesterday', to: '' }), '/records');
+});

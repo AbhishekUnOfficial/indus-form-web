@@ -4,19 +4,23 @@ A clean, separate PWA implementation for Indus Form. The existing Flutter reposi
 
 ## Current status
 
-Phase 1 — foundation and verified Employee ID login:
+Phase 0 — foundation and verified Employee ID login:
 - Next.js App Router + TypeScript.
 - Responsive Employee ID + password login.
 - Employee ID to synthetic Supabase email mapping matches the Flutter implementation exactly.
 - Loads the signed-in employee's own profile using the authenticated user ID; Admin/Engineer role comes from `profiles.role`.
 - Restores and signs out the Supabase browser session.
-- Detects missing employee profiles and refuses to leave the user signed in without one.
-- Displays the forced-password-change state; the password-change workflow is not yet implemented.
 - Installable PWA manifest and minimal service worker.
 - Service worker caches only the offline fallback and static app assets; it does not cache API responses, authenticated pages, audit records or photos.
-- Environment variable examples and server/browser separation.
 
-This is not yet the full audit application. Audit forms, admin management, password recovery/change screens, local drafts, data access and synchronization remain unimplemented.
+Phase 1 — the work app:
+- Route guard and session refresh in `middleware.ts`; every screen except `/login` needs a profile.
+- Saved entries read from `public.records` under RLS (owner or Admin), newest audit date first, with stage and Today / Yesterday / This month filters in the URL.
+- Entry detail built from the stage form definitions ported from `app/lib/stages.dart`, so field labels match the Flutter forms.
+- Profile screen and sign out.
+- Forced password change calls `change_password`; the flag blocks the audit screens until it is done.
+
+Not yet built, in order: creating and editing entries with drafts (`push_records`), password recovery and account management, reports and exports, travel allowance, lab checks. See `docs/pwa-plan.md`.
 
 ## Requirements
 

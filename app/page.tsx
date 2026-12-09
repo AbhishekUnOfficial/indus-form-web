@@ -1,5 +1,5 @@
-import { LoginWorkspace } from '@/components/auth/login-workspace';
+import { redirect } from 'next/navigation';
 
-export default function LoginPage() {
-  return <LoginWorkspace />;
+export default function HomePage() {
+  redirect('/records');
 }
