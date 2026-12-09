@@ -13,7 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#f5f7fb',
     theme_color: '#f5f7fb',
     icons: [
-      { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+      { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
     ],
   };
 }
