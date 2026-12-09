@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import type { AuthError, Session } from '@supabase/supabase-js';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { emailForEmployeeId } from '@/lib/auth/employee-email';
 
@@ -53,7 +53,7 @@ export function LoginWorkspace() {
     }
 
     void supabase.auth.getSession()
-      .then(({ data, error: sessionError }) => {
+      .then(({ data, error: sessionError }: { data: { session: Session | null }; error: AuthError | null }) => {
         if (!active) return;
         if (sessionError) setError('Could not restore your sign-in session.');
         setSession(data.session);
