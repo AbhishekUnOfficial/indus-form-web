@@ -20,3 +20,4 @@ coverage/
 # Local test/browser artifacts
 playwright-report/
 test-results/
+.vercel
