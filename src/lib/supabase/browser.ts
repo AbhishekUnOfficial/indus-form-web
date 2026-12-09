@@ -1,8 +1,9 @@
 import { createBrowserClient } from '@supabase/ssr';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { getPublicEnvironment } from '@/lib/env/public';
 
 /** One browser Supabase client per page runtime. */
-let browserClient: ReturnType<typeof createBrowserClient> | undefined;
+let browserClient: SupabaseClient | undefined;
 
 export function getSupabaseBrowserClient() {
   if (browserClient) return browserClient;

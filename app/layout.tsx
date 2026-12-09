@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   applicationName: 'Indus Form',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Indus Form' },
-  icons: { icon: '/icons/icon.svg', apple: '/icons/icon.svg' },
+  icons: { icon: '/icons/icon.svg', apple: '/icons/apple-touch-icon.png' },
 };
 
 export const viewport: Viewport = {

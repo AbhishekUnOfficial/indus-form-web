@@ -20,7 +20,7 @@ This is not yet the full audit application. Audit forms, admin management, passw
 
 ## Requirements
 
-- Node.js 20.9 or newer.
+- Node.js 22.6 or newer (the test script uses `--experimental-strip-types`).
 - npm 10 or newer.
 
 ## Local setup
@@ -28,7 +28,7 @@ This is not yet the full audit application. Audit forms, admin management, passw
 ```bash
 cp .env.example .env.local
 # Fill in the existing Supabase project URL and publishable/anon key.
-npm install
+npm ci            # use npm install when you change dependencies
 npm run dev
 ```
 
@@ -60,5 +60,6 @@ See [docs/authentication-contract.md](docs/authentication-contract.md) for the s
 ## Verification status
 
 - Pure logic tests: 9/9 passed.
-- Full TypeScript, lint and production build: not yet verified because npm dependency installation timed out in this environment.
+- `npm run typecheck`, `npm run lint` and `npm run build`: passing.
+- Dependencies are pinned by `package-lock.json`; CI installs with `npm ci`.
 - No production Supabase migrations or data were changed.

@@ -87,11 +87,14 @@ export function LoginWorkspace() {
     setProfileLoading(true);
     const supabase = getSupabaseBrowserClient();
 
-    void supabase
-      .from('profiles')
-      .select('id, employee_id, qe_name, home_location, role, security_question, must_change_password')
-      .eq('id', session.user.id)
-      .maybeSingle()
+    // PostgREST builders are PromiseLike, so wrap to get catch().
+    void Promise.resolve(
+      supabase
+        .from('profiles')
+        .select('id, employee_id, qe_name, home_location, role, security_question, must_change_password')
+        .eq('id', session.user.id)
+        .maybeSingle(),
+    )
       .then(async ({ data, error: queryError }) => {
         if (!active) return;
         if (queryError || !data) {
