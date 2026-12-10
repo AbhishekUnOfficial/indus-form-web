@@ -52,7 +52,7 @@ export function toAuditRecord(row: RecordRow): AuditRecord {
 
 /** ISO date (YYYY-MM-DD) shown as "9 Dec 2026". */
 export function formatAuditDate(value: string): string {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value || 'No date';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value || 'No date';
   return new Intl.DateTimeFormat('en-IN', {
     day: 'numeric',
     month: 'short',
