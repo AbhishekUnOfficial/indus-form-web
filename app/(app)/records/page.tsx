@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { requireAuditAccess } from '@/lib/auth/profile';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { STAGE_CODES, stageDisplay } from '@/domain/audit/stages';
 import { isIsoDate, recordsHref, safeSearchTerm } from '@/lib/records/filter';
-import { formatAuditDate, toAuditRecord, type RecordRow } from '@/lib/records/record';
+import { formatAuditDate, toAuditRecord } from '@/lib/records/record';
+import { readRecordPage } from '@/lib/records/read';
 import { DateFilters } from '@/components/records/date-filters';
 
 export const dynamic = 'force-dynamic';
@@ -23,22 +23,15 @@ export default async function RecordsPage({
   const search = safeSearchTerm(rawQuery);
   const page = Math.max(0, Number.parseInt(rawPage ?? '0', 10) || 0);
 
-  const supabase = await getSupabaseServerClient();
-  let query = supabase
-    .from('records')
-    .select('id, k_indus, k_ref, k_stage, k_date, doc, updated_at_ts')
-    .eq('deleted', false)
-    .order('k_date', { ascending: false })
-    .order('updated_at', { ascending: false })
-    .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-
-  if (stage) query = query.eq('k_stage', stage);
-  if (isIsoDate(from)) query = query.gte('k_date', from);
-  if (isIsoDate(to)) query = query.lte('k_date', to);
-  if (search) query = query.or(`k_indus.ilike.%${search}%,k_ref.ilike.%${search}%`);
-
-  const { data, error } = await query;
-  const rows = (data ?? []) as RecordRow[];
+  const { data, error } = await readRecordPage({
+    stage,
+    from: isIsoDate(from) ? from : undefined,
+    to: isIsoDate(to) ? to : undefined,
+    search,
+    page,
+    pageSize: PAGE_SIZE,
+  });
+  const rows = data ?? [];
   const hasMore = rows.length > PAGE_SIZE;
   const records = rows.slice(0, PAGE_SIZE).map(toAuditRecord);
   const filtered = Boolean(stage || isIsoDate(from) || isIsoDate(to) || search);
