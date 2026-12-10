@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detailRows, formatAuditDate, toAuditRecord } from '../src/lib/records/record.ts';
+import { detailRows, formatAuditDate, identityRows, toAuditRecord } from '../src/lib/records/record.ts';
 import { recordsHref, safeSearchTerm } from '../src/lib/records/filter.ts';
 
 const row = {
@@ -32,6 +32,14 @@ test('reads identity from the generated columns and the document', () => {
   assert.equal(record.auditDate, '2026-12-09');
   assert.equal(record.siteName, 'Rampur');
   assert.equal(record.qeName, 'Anish Kumar');
+});
+
+test('identity rows use the canonical reference label for each stage', () => {
+  const ordinary = identityRows(toAuditRecord(row));
+  assert.equal(ordinary[1]?.label, 'REF NO');
+
+  const towerMaterial = identityRows(toAuditRecord({ ...row, k_stage: 'TM' }));
+  assert.equal(towerMaterial[1]?.label, 'LOT NO');
 });
 
 test('a malformed document still yields a usable record', () => {
