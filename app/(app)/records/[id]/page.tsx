@@ -48,7 +48,10 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
       <Link className="back" href="/records">Saved entries</Link>
       <div className="detail-head">
         <h1 className="record-title">{recordTitle(record)}</h1>
-        <Link className="button-link" href={`/records/${record.id}/edit`}>Edit</Link>
+        <div className="detail-actions">
+          <Link className="ghost" href={`/records/${record.id}/report`}>Report</Link>
+          <Link className="button-link" href={`/records/${record.id}/edit`}>Edit</Link>
+        </div>
       </div>
       <p className="record-meta">
         <span className="row-stage">{stageDisplay(record.stage)}</span>

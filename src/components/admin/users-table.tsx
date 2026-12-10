@@ -39,10 +39,49 @@ function UserControls({ user, isSelf }: { user: ManagedUser; isSelf: boolean }) 
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [role, setRole] = useState(user.role);
+  const [employeeId, setEmployeeId] = useState(user.employeeId);
+  const [qeName, setQeName] = useState(user.qeName);
+  const [homeLocation, setHomeLocation] = useState(user.homeLocation);
   const [tempPassword, setTempPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const detailsChanged =
+    employeeId.trim() !== user.employeeId ||
+    qeName.trim() !== user.qeName ||
+    homeLocation.trim() !== user.homeLocation;
+
+  async function saveDetails() {
+    setError('');
+    setNotice('');
+    if (!employeeId.trim()) {
+      setError('The Employee ID cannot be empty.');
+      return;
+    }
+    if (!qeName.trim()) {
+      setError('The QE name cannot be empty.');
+      return;
+    }
+    setBusy(true);
+    const { error: updateError } = await getSupabaseBrowserClient().rpc('admin_update_user', {
+      p_target_employee_id: user.employeeId,
+      p_employee_id: employeeId.trim(),
+      p_qe_name: qeName.trim(),
+      p_home_location: homeLocation.trim(),
+    });
+    setBusy(false);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    setNotice(
+      employeeId.trim() !== user.employeeId
+        ? 'Saved. Their login ID changed, so they sign in with the new one from now on.'
+        : 'Saved.',
+    );
+    startTransition(() => router.refresh());
+  }
 
   async function saveRole() {
     setError('');
@@ -101,6 +140,49 @@ function UserControls({ user, isSelf }: { user: ManagedUser; isSelf: boolean }) 
 
   return (
     <div className="user-controls">
+      <div className="field">
+        <span className="field-label">Details</span>
+        <div className="detail-grid">
+          <div className="field">
+            <label htmlFor={`qe-${user.id}`}>QE name</label>
+            <input
+              id={`qe-${user.id}`}
+              value={qeName}
+              onChange={(event) => setQeName(event.target.value)}
+              disabled={busy || pending}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor={`emp-${user.id}`}>Employee ID</label>
+            <input
+              id={`emp-${user.id}`}
+              value={employeeId}
+              onChange={(event) => setEmployeeId(event.target.value)}
+              autoCapitalize="characters"
+              spellCheck={false}
+              disabled={busy || pending}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor={`home-${user.id}`}>Home location</label>
+            <input
+              id={`home-${user.id}`}
+              value={homeLocation}
+              onChange={(event) => setHomeLocation(event.target.value)}
+              disabled={busy || pending}
+            />
+          </div>
+        </div>
+        <div className="inline-control">
+          <button className="ghost" type="button" onClick={saveDetails} disabled={busy || pending || !detailsChanged}>
+            Save details
+          </button>
+        </div>
+        <span className="field-help">
+          Changing the Employee ID changes their login. {isSelf ? 'Changing your own ID would sign you out.' : ''}
+        </span>
+      </div>
+
       <div className="field">
         <label htmlFor={`role-${user.id}`}>Role</label>
         <div className="inline-control">

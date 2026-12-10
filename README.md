@@ -22,7 +22,8 @@ Phase 1 — the work app:
 - New entry and edit entry for all 12 stages, saved through `push_records` with `base_rev` so a newer copy on another device is never overwritten. Drafts stay on the device, one per INDUS ID + REF NO + stage, and are dropped when the report is saved.
 - Lookup fields (TSP, district, ZPM) suggest the shared `master_names` lists while still accepting a name typed for the first time.
 - Forms are grouped into site and parties, checks, punch points and notes, and travel and times, instead of one 30-field scroll.
-- Saved entries can be searched by INDUS ID or REF NO and paged; an entry can be edited or deleted by its owner.
+- Saved entries can be searched by INDUS ID or REF NO and paged; an entry can be edited, printed as a report, or deleted by its owner.
+- Admin screens for the shared district / TSP / ZPM lists (add, rename, remove) and for another user's name, home location and login ID.
 - Password recovery: `get_security_question` on the public screen, `reset_password_with_answer` to set a new password, and the security question is set or changed from the profile with the current password.
 - Admin user management: every account, role changes, temporary-password resets, account deletion, and new accounts through `admin_create_invite` plus a one-off signup client that never touches the Admin's session.
 

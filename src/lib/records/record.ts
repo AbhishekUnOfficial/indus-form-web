@@ -61,15 +61,19 @@ export function formatAuditDate(value: string): string {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
-export type DetailRow = { label: string; value: string; entries?: string[] };
+export type DetailRow = { key: string; label: string; value: string; entries?: string[] };
 
 /** Core identity every record shows, whatever its stage. */
 export function identityRows(record: AuditRecord): DetailRow[] {
   return [
-    { label: 'INDUS ID', value: record.indusId },
-    { label: record.stage.toUpperCase() === 'TM' ? 'LOT NO' : 'REF NO', value: record.refNo },
-    { label: 'Stage', value: record.stage },
-    { label: 'Audit date', value: formatAuditDate(record.auditDate) },
+    { key: 'indus_id', label: 'INDUS ID', value: record.indusId },
+    {
+      key: 'ref_no',
+      label: record.stage.toUpperCase() === 'TM' ? 'LOT NO' : 'REF NO',
+      value: record.refNo,
+    },
+    { key: 'stage', label: 'Stage', value: record.stage },
+    { key: 'audit_date', label: 'Audit date', value: formatAuditDate(record.auditDate) },
   ];
 }
 
@@ -91,10 +95,10 @@ export function detailRows(record: AuditRecord): DetailRow[] {
     seen.add(key);
     if (LIST_KEYS.has(key)) {
       const entries = listEntries(raw);
-      if (entries.length) rows.push({ label, value: '', entries });
+      if (entries.length) rows.push({ key, label, value: '', entries });
       return;
     }
-    rows.push({ label, value: text(raw) });
+    rows.push({ key, label, value: text(raw) });
   };
 
   for (const field of fields) {
