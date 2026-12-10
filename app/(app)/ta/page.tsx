@@ -1,116 +1,70 @@
 import Link from 'next/link';
 import { requireAuditAccess } from '@/lib/auth/profile';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { stageDisplay } from '@/domain/audit/stages';
-import {
-  defaultTaMonth,
-  formatTaAmount,
-  taMonths,
-  taRows,
-  type RawRecord,
-  type TaCharge,
-  type TaRow,
-} from '@/domain/ta/ta';
+import { formatTaAmount } from '@/domain/ta/ta';
+import { readEmployeeChoices, readTaStatement } from '@/lib/ta/read';
 import { TaMonthPicker } from '@/components/ta/ta-month-picker';
+import { TaEmployeePicker } from '@/components/ta/ta-employee-picker';
 import { TaCharges } from '@/components/ta/ta-charges';
 
 export const dynamic = 'force-dynamic';
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-
-type RecordRow = { k_date: string | null; k_indus: string | null; k_stage: string | null; doc: unknown };
-
-function withDate(row: RecordRow): RawRecord {
-  const doc = row.doc && typeof row.doc === 'object' && !Array.isArray(row.doc) ? row.doc : {};
-  return { ...(doc as RawRecord), audit_date: row.k_date ?? '' };
-}
-
 export default async function TaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{ month?: string; employee?: string }>;
 }) {
   const profile = await requireAuditAccess();
-  const { month: rawMonth } = await searchParams;
-  const qeName = profile.qeName;
+  const { month, employee } = await searchParams;
+  const requested = profile.role === 'admin' && employee ? employee : profile.employeeId;
 
-  const supabase = await getSupabaseServerClient();
+  const [statement, choices] = await Promise.all([
+    readTaStatement(profile, { month, employeeId: requested }),
+    profile.role === 'admin' ? readEmployeeChoices() : Promise.resolve([]),
+  ]);
 
-  const { data: recent, error: recentError } = await supabase
-    .from('records')
-    .select('k_date, k_indus, k_stage, doc')
-    .eq('deleted', false)
-    .order('k_date', { ascending: false })
-    .limit(500);
-
-  const recentRecords = ((recent ?? []) as RecordRow[]).map(withDate);
-  const months = taMonths(recentRecords, qeName);
-  const month = rawMonth && MONTH.test(rawMonth) ? rawMonth : defaultTaMonth(months, new Date());
-
-  const { data: monthData, error: monthError } = await supabase
-    .from('records')
-    .select('k_date, k_indus, k_stage, doc')
-    .eq('deleted', false)
-    .gte('k_date', `${month}-01`)
-    .lte('k_date', `${month}-31`)
-    .limit(1000);
-
-  const rows: TaRow[] = taRows(((monthData ?? []) as RecordRow[]).map(withDate), {
-    qeName,
-    month,
-  });
-  const rowsTotal = rows.reduce((sum, row) => sum + row.amount, 0);
-
-  const { data: chargeRow } = await supabase
-    .from('ta_extra_charges')
-    .select('charges, rev')
-    .eq('month', month)
-    .maybeSingle<{ charges: unknown; rev: number }>();
-
-  const rawCharges = Array.isArray(chargeRow?.charges) ? (chargeRow?.charges as unknown[]) : [];
-  const charges: TaCharge[] = rawCharges.flatMap((item, index) => {
-    if (!item || typeof item !== 'object') return [];
-    const charge = item as { id?: unknown; reason?: unknown; cost?: unknown };
-    const cost = Number(charge.cost);
-    if (!Number.isFinite(cost)) return [];
-    return [{
-      id: typeof charge.id === 'string' ? charge.id : `charge-${index}`,
-      reason: String(charge.reason ?? ''),
-      cost,
-    }];
-  });
-
-  const error = recentError ?? monthError;
+  const reportHref = `/ta/report?month=${statement.month}&employee=${encodeURIComponent(statement.employeeId)}`;
 
   return (
     <section>
       <div className="page-head">
         <h1>Travel allowance</h1>
-        {!error && (
+        {!statement.error && (
           <p className="page-count">
-            {rows.length} {rows.length === 1 ? 'visit' : 'visits'} · {formatTaAmount(rowsTotal)}
+            {statement.rows.length} {statement.rows.length === 1 ? 'visit' : 'visits'} ·{' '}
+            {formatTaAmount(statement.rowsTotal)}
           </p>
         )}
       </div>
 
       <p className="record-meta">
-        <span>{qeName || profile.employeeId}</span>
+        <span>{statement.displayName}</span>
         <span>First site of a day: 450 up to 99 km, 200 for each further 100 km. Every further site that day: 200.</span>
       </p>
 
-      <TaMonthPicker month={month} />
+      <div className="ta-controls">
+        <TaMonthPicker month={statement.month} employeeId={statement.employeeId} />
+        {profile.role === 'admin' && (
+          <TaEmployeePicker
+            choices={choices}
+            employeeId={statement.employeeId}
+            month={statement.month}
+          />
+        )}
+        {!statement.error && (
+          <Link className="ghost" href={reportHref}>Statement</Link>
+        )}
+      </div>
 
-      {error && (
-        <p className="note error" role="alert">
-          Travel allowance could not be loaded. Check your connection, then reload this page.
-        </p>
+      {statement.error && (
+        <p className="note error" role="alert">{statement.error}</p>
       )}
 
-      {!error && rows.length === 0 && (
-        <p className="empty">No audits saved in {month}.</p>
+      {!statement.error && statement.rows.length === 0 && (
+        <p className="empty">No audits saved in {statement.month}.</p>
       )}
 
-      {rows.length > 0 && (
+      {statement.rows.length > 0 && (
         <table className="report-table ta-table">
           <thead>
             <tr>
@@ -123,7 +77,7 @@ export default async function TaPage({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
+            {statement.rows.map((row, index) => (
               <tr key={`${row.date}-${row.siteId}-${index}`}>
                 <td>{row.date}</td>
                 <td>
@@ -133,17 +87,19 @@ export default async function TaPage({
                 <td>{stageDisplay(row.stage)}</td>
                 <td>{row.from && row.to ? `${row.from} – ${row.to}` : row.from || row.to || '—'}</td>
                 <td>{row.km ?? '—'}</td>
-                <td>{formatTaAmount(row.amount)}</td>              </tr>
+                <td>{formatTaAmount(row.amount)}</td>
+              </tr>
             ))}
           </tbody>
         </table>
       )}
 
       <TaCharges
-        month={month}
-        initialCharges={charges}
-        initialRev={chargeRow?.rev ?? 0}
-        rowsTotal={rowsTotal}
+        month={statement.month}
+        initialCharges={statement.charges}
+        initialRev={statement.rev}
+        rowsTotal={statement.rowsTotal}
+        readOnly={!statement.canEditCharges}
       />
 
       <p className="actions">

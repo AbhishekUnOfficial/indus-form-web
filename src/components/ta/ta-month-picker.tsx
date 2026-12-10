@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
-export function TaMonthPicker({ month }: { month: string }) {
+export function TaMonthPicker({ month, employeeId }: { month: string; employeeId: string }) {
   const router = useRouter();
 
   return (
@@ -13,7 +13,8 @@ export function TaMonthPicker({ month }: { month: string }) {
         type="month"
         value={month}
         onChange={(event) => {
-          if (event.target.value) router.push(`/ta?month=${event.target.value}`);
+          const next = event.target.value;
+          if (next) router.push(`/ta?month=${next}&employee=${encodeURIComponent(employeeId)}`);
         }}
       />
     </div>

@@ -16,11 +16,13 @@ export function TaCharges({
   initialCharges,
   initialRev,
   rowsTotal,
+  readOnly = false,
 }: {
   month: string;
   initialCharges: TaCharge[];
   initialRev: number;
   rowsTotal: number;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [charges, setCharges] = useState<TaCharge[]>(initialCharges);
@@ -107,7 +109,7 @@ export function TaCharges({
         <p className="empty">No extra charges this month.</p>
       )}
 
-      <form className="charge-form" onSubmit={add}>
+      <form className="charge-form" onSubmit={add} hidden={readOnly}>
         <div className="field">
           <label htmlFor="charge-reason">Reason</label>
           <input
@@ -138,10 +140,16 @@ export function TaCharges({
       </div>
 
       <div className="actions">
-        <button className="primary" type="button" onClick={save} disabled={busy || !dirty}>
-          {busy ? 'Saving…' : 'Save extra charges'}
-        </button>
-        {dirty && <span className="field-help">Unsaved changes.</span>}
+        {readOnly ? (
+          <span className="field-help">Extra charges are entered by the employee.</span>
+        ) : (
+          <>
+            <button className="primary" type="button" onClick={save} disabled={busy || !dirty}>
+              {busy ? 'Saving…' : 'Save extra charges'}
+            </button>
+            {dirty && <span className="field-help">Unsaved changes.</span>}
+          </>
+        )}
       </div>
 
       {notice && <p className="note" role="status">{notice}</p>}
