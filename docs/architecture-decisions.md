@@ -27,3 +27,11 @@ Only the Supabase URL and publishable/anon key may be browser-visible. Any servi
 ## 7. Duplication control
 
 Business validation, audit-key normalization, data access, form rendering and sync orchestration each get one owner module. UI components call those modules; screens must not reimplement them.
+
+## 8. Typed database schema
+
+P1 asks for generated Supabase types. There are none in this repository: no `Database` type is passed to `createServerClient` or `createBrowserClient`, so row shapes come from local `RecordRow` / `ProfileRow` types plus runtime parsing.
+
+Generating them requires the deployed schema, and this branch has no credentials or linked CLI session for the production project. The migrations in the Flutter repository describe the shape, but they are not proof of the deployed state; later dashboard changes do not appear in them. Until the schema can be read in read-only mode (`supabase gen types typescript --linked` from an authorised machine, or an exported schema dump), the client stays untyped on purpose. Guessed types would claim a safety the code does not have.
+
+When it is available: generate `src/data/database.types.ts`, pass `Database` to both clients, and remove the local row types that duplicate it.

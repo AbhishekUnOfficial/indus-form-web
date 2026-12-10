@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireAuditAccess } from '@/lib/auth/profile';
 import { STAGE_CODES, stageDisplay } from '@/domain/audit/stages';
-import { isIsoDate, recordsHref, safeSearchTerm } from '@/lib/records/filter';
+import { isIsoDate, parsePageParam, recordsHref, safeSearchTerm } from '@/lib/records/filter';
 import { formatAuditDate, toAuditRecord } from '@/lib/records/record';
 import { readRecordPage } from '@/lib/records/read';
 import { DateFilters } from '@/components/records/date-filters';
@@ -21,7 +21,7 @@ export default async function RecordsPage({
   const { stage: rawStage, from, to, q: rawQuery, page: rawPage } = await searchParams;
   const stage = rawStage && rawStage.trim() ? rawStage.trim().toUpperCase() : undefined;
   const search = safeSearchTerm(rawQuery);
-  const page = Math.max(0, Number.parseInt(rawPage ?? '0', 10) || 0);
+  const page = parsePageParam(rawPage);
 
   const { data, error } = await readRecordPage({
     stage,
@@ -92,11 +92,21 @@ export default async function RecordsPage({
 
       <DateFilters />
       {!error && records.length === 0 && (
-        <p className="empty">
-          {filtered
-            ? 'No entries match these filters.'
-            : 'No entries yet. Saved audits appear here.'}
-        </p>
+        page > 0 ? (
+          <p className="empty">
+            No entries on this page.{' '}
+            <Link href={recordsHref({ stage, from, to, q: search, page: page - 1 })}>
+              Go to newer entries
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="empty">
+            {filtered
+              ? 'No entries match these filters.'
+              : 'No entries yet. Saved audits appear here.'}
+          </p>
+        )
       )}
 
       {records.length > 0 && (

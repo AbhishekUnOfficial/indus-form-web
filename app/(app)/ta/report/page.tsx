@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { requireAuditAccess } from '@/lib/auth/profile';
 import { readTaStatement } from '@/lib/ta/read';
 import { formatTaAmount } from '@/domain/ta/ta';
@@ -32,8 +33,8 @@ export default async function TaStatementPage({
   const statement = await readTaStatement(profile, { month, employeeId });
   const chargesTotal = statement.charges.reduce((sum, charge) => sum + charge.cost, 0);
 
-  return (
-    <section className="report">
+  const head: ReactNode = (
+    <>
       <div className="actions no-print">
         <Link
           className="back"
@@ -51,10 +52,24 @@ export default async function TaStatementPage({
           {statement.employeeId} · {monthLabel(statement.month)}
         </p>
       </header>
+    </>
+  );
 
-      {statement.error && <p className="note error" role="alert">{statement.error}</p>}
+  // A failed read must not print a statement claiming zero.
+  if (statement.error) {
+    return (
+      <section className="report">
+        {head}
+        <p className="note error" role="alert">{statement.error}</p>
+      </section>
+    );
+  }
 
-      {!statement.error && statement.rows.length === 0 && (
+  return (
+    <section className="report">
+      {head}
+
+      {statement.rows.length === 0 && (
         <p className="empty">No audits saved in {monthLabel(statement.month)}.</p>
       )}
 

@@ -1,6 +1,7 @@
 import 'server-only';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import type { RecordRow } from '@/lib/records/record';
+import { isRecordId } from '@/lib/records/id';
 
 export type RecordListInput = {
   stage?: string;
@@ -35,6 +36,9 @@ export async function readRecordPage(input: RecordListInput): Promise<RecordRead
     .eq('deleted', false)
     .order('k_date', { ascending: false })
     .order('updated_at', { ascending: false })
+    // Final tiebreak so two rows with the same date and revision cannot swap
+    // places between pages.
+    .order('id', { ascending: true })
     .range(input.page * input.pageSize, input.page * input.pageSize + input.pageSize);
 
   if (input.stage) query = query.eq('k_stage', input.stage);
@@ -50,6 +54,8 @@ export async function readRecordPage(input: RecordListInput): Promise<RecordRead
 
 /** Reads one live audit entry through the caller's RLS-scoped session. */
 export async function readRecordById(id: string): Promise<RecordReadResult<RecordWithRevision>> {
+  if (!isRecordId(id)) return { data: null, error: false };
+
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase
     .from('records')

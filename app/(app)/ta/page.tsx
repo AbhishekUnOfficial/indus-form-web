@@ -94,13 +94,15 @@ export default async function TaPage({
         </table>
       )}
 
-      <TaCharges
-        month={statement.month}
-        initialCharges={statement.charges}
-        initialRev={statement.rev}
-        rowsTotal={statement.rowsTotal}
-        readOnly={!statement.canEditCharges}
-      />
+      {!statement.error && (
+        <TaCharges
+          month={statement.month}
+          initialCharges={statement.charges}
+          initialRev={statement.rev}
+          rowsTotal={statement.rowsTotal}
+          readOnly={!statement.canEditCharges}
+        />
+      )}
 
       <p className="actions">
         <Link className="ghost" href="/records">Saved entries</Link>
