@@ -1,15 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAuditAccess } from '@/lib/auth/profile';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { stageDisplay } from '@/domain/audit/stages';
 import {
   formatAuditDate,
   identityRows,
   recordTitle,
   toAuditRecord,
-  type RecordRow,
 } from '@/lib/records/record';
+import { readRecordById } from '@/lib/records/read';
 import { reportSections } from '@/lib/records/report';
 import { PrintButton } from '@/components/records/print-button';
 
@@ -19,13 +18,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   await requireAuditAccess();
   const { id } = await params;
 
-  const supabase = await getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('records')
-    .select('id, k_indus, k_ref, k_stage, k_date, doc, updated_at_ts')
-    .eq('id', id)
-    .eq('deleted', false)
-    .maybeSingle<RecordRow>();
+  const { data, error } = await readRecordById(id);
 
   if (error) {
     return (
