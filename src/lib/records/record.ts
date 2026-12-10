@@ -1,4 +1,4 @@
-import { LIST_KEYS, fieldsForStage, isStageCode, listEntries } from '../../domain/audit/stages.ts';
+import { LIST_KEYS, fieldsForStage, isStageCode, listEntries, refLabel } from '../../domain/audit/stages.ts';
 
 /** A saved audit entry, parsed from the `records.doc` JSON document. */
 export type AuditRecord = {
@@ -52,7 +52,7 @@ export function toAuditRecord(row: RecordRow): AuditRecord {
 
 /** ISO date (YYYY-MM-DD) shown as "9 Dec 2026". */
 export function formatAuditDate(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value || 'No date';
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value || 'No date';
   return new Intl.DateTimeFormat('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -67,11 +67,7 @@ export type DetailRow = { key: string; label: string; value: string; entries?: s
 export function identityRows(record: AuditRecord): DetailRow[] {
   return [
     { key: 'indus_id', label: 'INDUS ID', value: record.indusId },
-    {
-      key: 'ref_no',
-      label: record.stage.toUpperCase() === 'TM' ? 'LOT NO' : 'REF NO',
-      value: record.refNo,
-    },
+    { key: 'ref_no', label: refLabel(record.stage), value: record.refNo },
     { key: 'stage', label: 'Stage', value: record.stage },
     { key: 'audit_date', label: 'Audit date', value: formatAuditDate(record.auditDate) },
   ];
