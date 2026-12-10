@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { detailRows, formatAuditDate, toAuditRecord } from '../src/lib/records/record.ts';
-import { recordsHref } from '../src/lib/records/filter.ts';
+import { recordsHref, safeSearchTerm } from '../src/lib/records/filter.ts';
 
 const row = {
   id: 'rec-1',
@@ -79,4 +79,12 @@ test('filter links only carry valid ISO dates', () => {
   assert.equal(recordsHref({ from: 'yesterday', to: '' }), '/records');
   assert.equal(recordsHref({ stage: 'C3', page: 2 }), '/records?stage=C3&page=2');
   assert.equal(recordsHref({ page: 0 }), '/records');
+  assert.equal(recordsHref({ stage: 'C3', q: 'AB-1' }), '/records?stage=C3&q=AB-1');
+});
+
+test('search terms cannot smuggle PostgREST filter syntax', () => {
+  assert.equal(safeSearchTerm('ab-1'), 'ab-1');
+  assert.equal(safeSearchTerm(' a,b(c)*d% '), 'a b c  d');
+  assert.equal(safeSearchTerm(undefined), '');
+  assert.equal(safeSearchTerm('x'.repeat(80)).length, 40);
 });

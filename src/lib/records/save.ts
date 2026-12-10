@@ -25,12 +25,13 @@ export async function pushRecord(input: {
   syncKey: string;
   baseRev: number;
   doc: Record<string, unknown>;
+  deleted?: boolean;
 }): Promise<PushResult> {
   const item: Record<string, unknown> = {
     sync_key: input.syncKey,
     base_rev: input.baseRev,
     updated_at: Date.now(),
-    deleted: false,
+    deleted: input.deleted === true,
     doc: input.doc,
   };
   if (input.id) item.id = input.id;

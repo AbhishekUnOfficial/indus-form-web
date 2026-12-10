@@ -4,6 +4,7 @@ import { requireAuditAccess } from '@/lib/auth/profile';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { EntryForm } from '@/components/records/entry-form';
 import { toAuditRecord, type RecordRow } from '@/lib/records/record';
+import { readLookups } from '@/lib/master/names';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,7 @@ export default async function EditRecordPage({ params }: { params: Promise<{ id:
   if (!data) notFound();
 
   const record = toAuditRecord(data);
+  const lookups = await readLookups();
   const values: Record<string, string> = {};
   for (const [key, raw] of Object.entries(record.details)) {
     if (Array.isArray(raw)) values[key] = raw.join('\n');
@@ -45,6 +47,7 @@ export default async function EditRecordPage({ params }: { params: Promise<{ id:
     <EntryForm
       mode="edit"
       employeeName={profile.qeName || profile.employeeId}
+      lookups={lookups}
       initial={{
         stage: record.stage,
         indusId: record.indusId,

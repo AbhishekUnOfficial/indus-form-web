@@ -11,6 +11,7 @@ import {
   toAuditRecord,
   type RecordRow,
 } from '@/lib/records/record';
+import { DeleteEntryButton } from '@/components/records/delete-entry-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,10 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase
     .from('records')
-    .select('id, k_indus, k_ref, k_stage, k_date, doc, updated_at_ts')
+    .select('id, sync_key, server_rev, k_indus, k_ref, k_stage, k_date, doc, updated_at_ts')
     .eq('id', id)
     .eq('deleted', false)
-    .maybeSingle<RecordRow>();
+    .maybeSingle<RecordRow & { sync_key: string; server_rev: number }>();
 
   if (error) {
     return (
@@ -79,6 +80,14 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
           </div>
         ))}
       </dl>
+
+      <DeleteEntryButton
+        id={record.id}
+        syncKey={data.sync_key}
+        baseRev={data.server_rev}
+        doc={record.details}
+        label={recordTitle(record)}
+      />
     </section>
   );
 }

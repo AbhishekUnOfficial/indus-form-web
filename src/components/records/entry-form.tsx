@@ -11,6 +11,8 @@ import {
   stageDisplay,
   type AuditField,
 } from '@/domain/audit/stages';
+import { formSections } from '@/domain/audit/sections';
+import { EMPTY_LOOKUPS, type LookupLists } from '@/domain/master/lookups';
 import { pushRecord } from '@/lib/records/save';
 import {
   IDENTITY_KEYS,
@@ -24,6 +26,7 @@ const LAST_DRAFT_KEY = 'indus-form:draft:last';
 type EntryFormProps = {
   mode: 'create' | 'edit';
   employeeName: string;
+  lookups?: LookupLists;
   initial: {
     stage: string;
     indusId: string;
@@ -35,7 +38,7 @@ type EntryFormProps = {
   record?: { id: string; syncKey: string; baseRev: number; details: Record<string, unknown> };
 };
 
-export function EntryForm({ mode, employeeName, initial, record }: EntryFormProps) {
+export function EntryForm({ mode, employeeName, lookups = EMPTY_LOOKUPS, initial, record }: EntryFormProps) {
   const router = useRouter();
   const [stage, setStage] = useState(initial.stage);
   const [indusId, setIndusId] = useState(initial.indusId);
@@ -60,6 +63,7 @@ export function EntryForm({ mode, employeeName, initial, record }: EntryFormProp
     () => fieldsForStage(stage).filter((field) => !IDENTITY_KEYS.has(field.key)),
     [stage],
   );
+  const sections = useMemo(() => formSections(fields), [fields]);
 
   // The audit date defaults to the device's local date, not the server's.
   useEffect(() => {
@@ -260,14 +264,20 @@ export function EntryForm({ mode, employeeName, initial, record }: EntryFormProp
           </div>
         </div>
 
-        {fields.map((field) => (
-          <FieldInput
-            key={field.key}
-            field={field}
-            value={values[field.key] ?? ''}
-            onChange={(value) => setValue(field.key, value)}
-            disabled={saving}
-          />
+        {sections.map((section) => (
+          <fieldset className="form-section" key={section.id}>
+            <legend className="section-title">{section.title}</legend>
+            {section.fields.map((field) => (
+              <FieldInput
+                key={field.key}
+                field={field}
+                value={values[field.key] ?? ''}
+                onChange={(value) => setValue(field.key, value)}
+                disabled={saving}
+                lookupOptions={field.lookup ? lookups[field.lookup] : undefined}
+              />
+            ))}
+          </fieldset>
         ))}
 
         <button className="primary" type="submit" disabled={saving}>
@@ -284,14 +294,17 @@ function FieldInput({
   value,
   onChange,
   disabled,
+  lookupOptions,
 }: {
   field: AuditField;
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
+  lookupOptions?: readonly string[];
 }) {
   const id = `field-${field.key}`;
   const isList = field.kind === 'list' || LIST_KEYS.has(field.key);
+  const listId = lookupOptions && lookupOptions.length > 0 ? `${id}-options` : undefined;
 
   return (
     <div className="field">
@@ -322,14 +335,24 @@ function FieldInput({
           placeholder="One entry per line"
         />
       ) : (
-        <input
-          id={id}
-          type={field.kind === 'date' ? 'date' : field.kind === 'time' ? 'time' : 'text'}
-          inputMode={field.kind === 'number' ? 'decimal' : undefined}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={disabled}
-        />
+        <>
+          <input
+            id={id}
+            type={field.kind === 'date' ? 'date' : field.kind === 'time' ? 'time' : 'text'}
+            inputMode={field.kind === 'number' ? 'decimal' : undefined}
+            list={listId}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            disabled={disabled}
+          />
+          {listId && (
+            <datalist id={listId}>
+              {lookupOptions?.map((option) => (
+                <option key={option} value={option} />
+              ))}
+            </datalist>
+          )}
+        </>
       )}
     </div>
   );

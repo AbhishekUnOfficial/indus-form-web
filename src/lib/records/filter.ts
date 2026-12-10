@@ -8,15 +8,23 @@ type FilterInput = {
   stage?: string;
   from?: string;
   to?: string;
+  q?: string;
   page?: number;
 };
 
-export function recordsHref({ stage, from, to, page }: FilterInput): string {
+export function recordsHref({ stage, from, to, q, page }: FilterInput): string {
   const params = new URLSearchParams();
   if (stage) params.set('stage', stage);
   if (isIsoDate(from)) params.set('from', from);
   if (isIsoDate(to)) params.set('to', to);
+  if (q) params.set('q', q);
   if (page && page > 0) params.set('page', String(page));
   const query = params.toString();
   return query ? `/records?${query}` : '/records';
 }
+
+/** Strips the characters PostgREST treats as filter syntax. */
+export function safeSearchTerm(value: string | undefined): string {
+  return (value ?? '').replace(/[%,()*]/g, ' ').trim().slice(0, 40);
+}
+
