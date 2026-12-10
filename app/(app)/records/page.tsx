@@ -1,46 +1,43 @@
 import Link from 'next/link';
 import { requireAuditAccess } from '@/lib/auth/profile';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { STAGE_CODES, stageDisplay } from '@/domain/audit/stages';
-import { isIsoDate, recordsHref, safeSearchTerm } from '@/lib/records/filter';
-import { formatAuditDate, toAuditRecord, type RecordRow } from '@/lib/records/record';
+import { isIsoDate, parsePageParam, recordsHref, safeSearchTerm } from '@/lib/records/filter';
+import { formatAuditDate, toRecordSummary } from '@/lib/records/record';
+import { readRecordPage } from '@/lib/records/read';
 import { DateFilters } from '@/components/records/date-filters';
 
 export const dynamic = 'force-dynamic';
 
 type SearchParams = { stage?: string; from?: string; to?: string; q?: string; page?: string };
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
 
 export default async function RecordsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  await requireAuditAccess();
   const { stage: rawStage, from, to, q: rawQuery, page: rawPage } = await searchParams;
   const stage = rawStage && rawStage.trim() ? rawStage.trim().toUpperCase() : undefined;
   const search = safeSearchTerm(rawQuery);
-  const page = Math.max(0, Number.parseInt(rawPage ?? '0', 10) || 0);
+  const page = parsePageParam(rawPage);
 
-  const supabase = await getSupabaseServerClient();
-  let query = supabase
-    .from('records')
-    .select('id, k_indus, k_ref, k_stage, k_date, doc, updated_at_ts')
-    .eq('deleted', false)
-    .order('k_date', { ascending: false })
-    .order('updated_at', { ascending: false })
-    .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-
-  if (stage) query = query.eq('k_stage', stage);
-  if (isIsoDate(from)) query = query.gte('k_date', from);
-  if (isIsoDate(to)) query = query.lte('k_date', to);
-  if (search) query = query.or(`k_indus.ilike.%${search}%,k_ref.ilike.%${search}%`);
-
-  const { data, error } = await query;
-  const rows = (data ?? []) as RecordRow[];
+  // The guard redirects; the rows are protected by RLS either way, so the two
+  // reads do not wait for each other.
+  const [, { data, error }] = await Promise.all([
+    requireAuditAccess(),
+    readRecordPage({
+      stage,
+      from: isIsoDate(from) ? from : undefined,
+      to: isIsoDate(to) ? to : undefined,
+      search,
+      page,
+      pageSize: PAGE_SIZE,
+    }),
+  ]);
+  const rows = data ?? [];
   const hasMore = rows.length > PAGE_SIZE;
-  const records = rows.slice(0, PAGE_SIZE).map(toAuditRecord);
+  const records = rows.slice(0, PAGE_SIZE).map(toRecordSummary);
   const filtered = Boolean(stage || isIsoDate(from) || isIsoDate(to) || search);
 
   return (
@@ -99,11 +96,21 @@ export default async function RecordsPage({
 
       <DateFilters />
       {!error && records.length === 0 && (
-        <p className="empty">
-          {filtered
-            ? 'No entries match these filters.'
-            : 'No entries yet. Saved audits appear here.'}
-        </p>
+        page > 0 ? (
+          <p className="empty">
+            No entries on this page.{' '}
+            <Link href={recordsHref({ stage, from, to, q: search, page: page - 1 })}>
+              Go to newer entries
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="empty">
+            {filtered
+              ? 'No entries match these filters.'
+              : 'No entries yet. Saved audits appear here.'}
+          </p>
+        )
       )}
 
       {records.length > 0 && (

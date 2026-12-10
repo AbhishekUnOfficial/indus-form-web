@@ -1,26 +1,18 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAuditAccess } from '@/lib/auth/profile';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { EntryForm } from '@/components/records/entry-form';
-import { toAuditRecord, type RecordRow } from '@/lib/records/record';
+import { toAuditRecord } from '@/lib/records/record';
+import { readRecordById } from '@/lib/records/read';
 import { readLookups } from '@/lib/master/names';
 
 export const dynamic = 'force-dynamic';
-
-type EditRow = RecordRow & { sync_key: string; server_rev: number };
 
 export default async function EditRecordPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await requireAuditAccess();
   const { id } = await params;
 
-  const supabase = await getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('records')
-    .select('id, sync_key, server_rev, k_indus, k_ref, k_stage, k_date, doc, updated_at_ts')
-    .eq('id', id)
-    .eq('deleted', false)
-    .maybeSingle<EditRow>();
+  const { data, error } = await readRecordById(id);
 
   if (error) {
     return (
