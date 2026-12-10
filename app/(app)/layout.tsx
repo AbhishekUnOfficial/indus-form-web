@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { requireProfile } from '@/lib/auth/profile';
+import { AppNav } from '@/components/app-nav';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <img className="mark" src="/icons/icon.svg" alt="" width={28} height={28} />
           <span>Indus Form</span>
         </Link>
+        <AppNav />
         <Link className="topbar-user" href="/profile">
           {profile.qeName || profile.employeeId}
         </Link>

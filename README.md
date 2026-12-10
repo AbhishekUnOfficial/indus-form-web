@@ -24,6 +24,7 @@ Phase 1 — the work app:
 - Forms are grouped into site and parties, checks, punch points and notes, and travel and times, instead of one 30-field scroll.
 - Saved entries can be searched by INDUS ID or REF NO and paged; an entry can be edited, printed as a report, or deleted by its owner.
 - Admin screens for the shared district / TSP / ZPM lists (add, rename, remove) and for another user's name, home location and login ID.
+- Travel allowance for the signed-in employee: one row per site per day for the chosen month, 450 for the first site (plus 200 per further 100 km) and 200 for each further site, with extra charges saved through `ta_push_charges`.
 - Password recovery: `get_security_question` on the public screen, `reset_password_with_answer` to set a new password, and the security question is set or changed from the profile with the current password.
 - Admin user management: every account, role changes, temporary-password resets, account deletion, and new accounts through `admin_create_invite` plus a one-off signup client that never touches the Admin's session.
 
