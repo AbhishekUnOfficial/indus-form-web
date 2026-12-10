@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -33,9 +34,11 @@ function toProfile(row: ProfileRow): EmployeeProfile {
 
 /**
  * The signed-in employee's profile, read through RLS by Auth user id.
+ * React cache deduplicates this read within one server render/request only;
+ * it does not persist profile data between requests or across employees.
  * Returns null when there is no session or no profile row.
  */
-export async function readProfile(): Promise<EmployeeProfile | null> {
+export const readProfile = cache(async (): Promise<EmployeeProfile | null> => {
   const supabase = await getSupabaseServerClient();
   const {
     data: { user },
@@ -49,7 +52,7 @@ export async function readProfile(): Promise<EmployeeProfile | null> {
     .maybeSingle<ProfileRow>();
 
   return data ? toProfile(data) : null;
-}
+});
 
 /** Any signed-in screen: redirects to /login when there is no profile. */
 export async function requireProfile(): Promise<EmployeeProfile> {
