@@ -23,6 +23,39 @@ export type RecordRow = {
   updated_at_ts: string | null;
 };
 
+/**
+ * The columns the saved-entries list needs. The document is not selected:
+ * a page of audit documents is the largest thing this screen used to move.
+ */
+export type RecordListRow = {
+  id: string;
+  k_indus: string | null;
+  k_ref: string | null;
+  k_stage: string | null;
+  k_date: string | null;
+  site_name: string | null;
+};
+
+export type AuditRecordSummary = {
+  id: string;
+  indusId: string;
+  refNo: string;
+  stage: string;
+  auditDate: string;
+  siteName: string;
+};
+
+export function toRecordSummary(row: RecordListRow): AuditRecordSummary {
+  return {
+    id: row.id,
+    indusId: row.k_indus ?? '',
+    refNo: row.k_ref ?? '',
+    stage: row.k_stage ?? '',
+    auditDate: row.k_date ?? '',
+    siteName: row.site_name ?? '',
+  };
+}
+
 const text = (value: unknown): string => {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);

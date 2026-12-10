@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireAuditAccess } from '@/lib/auth/profile';
 import { STAGE_CODES, stageDisplay } from '@/domain/audit/stages';
 import { isIsoDate, parsePageParam, recordsHref, safeSearchTerm } from '@/lib/records/filter';
-import { formatAuditDate, toAuditRecord } from '@/lib/records/record';
+import { formatAuditDate, toRecordSummary } from '@/lib/records/record';
 import { readRecordPage } from '@/lib/records/read';
 import { DateFilters } from '@/components/records/date-filters';
 
@@ -10,30 +10,34 @@ export const dynamic = 'force-dynamic';
 
 type SearchParams = { stage?: string; from?: string; to?: string; q?: string; page?: string };
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
 
 export default async function RecordsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  await requireAuditAccess();
   const { stage: rawStage, from, to, q: rawQuery, page: rawPage } = await searchParams;
   const stage = rawStage && rawStage.trim() ? rawStage.trim().toUpperCase() : undefined;
   const search = safeSearchTerm(rawQuery);
   const page = parsePageParam(rawPage);
 
-  const { data, error } = await readRecordPage({
-    stage,
-    from: isIsoDate(from) ? from : undefined,
-    to: isIsoDate(to) ? to : undefined,
-    search,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  // The guard redirects; the rows are protected by RLS either way, so the two
+  // reads do not wait for each other.
+  const [, { data, error }] = await Promise.all([
+    requireAuditAccess(),
+    readRecordPage({
+      stage,
+      from: isIsoDate(from) ? from : undefined,
+      to: isIsoDate(to) ? to : undefined,
+      search,
+      page,
+      pageSize: PAGE_SIZE,
+    }),
+  ]);
   const rows = data ?? [];
   const hasMore = rows.length > PAGE_SIZE;
-  const records = rows.slice(0, PAGE_SIZE).map(toAuditRecord);
+  const records = rows.slice(0, PAGE_SIZE).map(toRecordSummary);
   const filtered = Boolean(stage || isIsoDate(from) || isIsoDate(to) || search);
 
   return (

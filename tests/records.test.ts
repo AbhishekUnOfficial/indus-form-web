@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detailRows, formatAuditDate, identityRows, toAuditRecord } from '../src/lib/records/record.ts';
+import {
+  detailRows,
+  formatAuditDate,
+  identityRows,
+  toAuditRecord,
+  toRecordSummary,
+} from '../src/lib/records/record.ts';
 import { parsePageParam, recordsHref, safeSearchTerm } from '../src/lib/records/filter.ts';
 import { isRecordId } from '../src/lib/records/id.ts';
 
@@ -112,4 +118,36 @@ test('only a UUID can be used as a record id', () => {
   assert.equal(isRecordId('new'), false);
   assert.equal(isRecordId(''), false);
   assert.equal(isRecordId('7f4a9d62-1c3b-4e5f-8a90'), false);
+});
+
+test('the list summary uses the projected columns, not the document', () => {
+  assert.deepEqual(
+    toRecordSummary({
+      id: 'rec-9',
+      k_indus: 'AB-1',
+      k_ref: 'R-2',
+      k_stage: 'TM',
+      k_date: '2026-12-09',
+      site_name: 'Rampur',
+    }),
+    {
+      id: 'rec-9',
+      indusId: 'AB-1',
+      refNo: 'R-2',
+      stage: 'TM',
+      auditDate: '2026-12-09',
+      siteName: 'Rampur',
+    },
+  );
+
+  const empty = toRecordSummary({
+    id: 'rec-10',
+    k_indus: null,
+    k_ref: null,
+    k_stage: null,
+    k_date: null,
+    site_name: null,
+  });
+  assert.equal(empty.siteName, '');
+  assert.equal(empty.stage, '');
 });

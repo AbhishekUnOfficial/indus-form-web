@@ -1,6 +1,6 @@
 import 'server-only';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import type { RecordRow } from '@/lib/records/record';
+import type { RecordListRow, RecordRow } from '@/lib/records/record';
 import { isRecordId } from '@/lib/records/id';
 
 export type RecordListInput = {
@@ -25,14 +25,20 @@ export type RecordReadResult<T> = {
 /**
  * Lists a bounded page of audit records under the caller's Supabase session.
  * RLS remains the authority for which rows the employee can see.
+ * Only the columns the list prints are selected: the audit document itself is
+ * read on the detail and report screens, not for every row of a page.
  * The extra row is intentional: callers use it to determine whether another
  * page exists without downloading the full result set.
  */
-export async function readRecordPage(input: RecordListInput): Promise<RecordReadResult<RecordRow[]>> {
+export async function readRecordPage(
+  input: RecordListInput,
+): Promise<RecordReadResult<RecordListRow[]>> {
   const supabase = await getSupabaseServerClient();
   let query = supabase
     .from('records')
-    .select('id, k_indus, k_ref, k_stage, k_date, doc, updated_at_ts')
+    .select(
+      'id, k_indus, k_ref, k_stage, k_date, site_name:doc->stage_details->>site_name',
+    )
     .eq('deleted', false)
     .order('k_date', { ascending: false })
     .order('updated_at', { ascending: false })
@@ -49,7 +55,7 @@ export async function readRecordPage(input: RecordListInput): Promise<RecordRead
   }
 
   const { data, error } = await query;
-  return { data: (data ?? []) as RecordRow[], error: Boolean(error) };
+  return { data: (data ?? []) as RecordListRow[], error: Boolean(error) };
 }
 
 /** Reads one live audit entry through the caller's RLS-scoped session. */
