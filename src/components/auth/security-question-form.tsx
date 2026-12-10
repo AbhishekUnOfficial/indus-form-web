@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { SECURITY_QUESTIONS } from '@/domain/auth/security-questions';
 
 export function SecurityQuestionForm({ currentQuestion }: { currentQuestion: string }) {
   const router = useRouter();
-  const [questions, setQuestions] = useState<string[]>([]);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -14,18 +14,6 @@ export function SecurityQuestionForm({ currentQuestion }: { currentQuestion: str
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    void getSupabaseBrowserClient()
-      .rpc('security_questions')
-      .then(({ data }) => {
-        if (!active || !Array.isArray(data)) return;
-        setQuestions(data.map(String));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,7 +76,7 @@ export function SecurityQuestionForm({ currentQuestion }: { currentQuestion: str
           disabled={busy}
         >
           <option value="">Choose a question</option>
-          {questions.map((text) => (
+          {SECURITY_QUESTIONS.map((text) => (
             <option key={text} value={text}>{text}</option>
           ))}
         </select>

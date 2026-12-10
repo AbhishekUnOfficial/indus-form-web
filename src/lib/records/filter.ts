@@ -8,13 +8,15 @@ type FilterInput = {
   stage?: string;
   from?: string;
   to?: string;
+  page?: number;
 };
 
-export function recordsHref({ stage, from, to }: FilterInput): string {
+export function recordsHref({ stage, from, to, page }: FilterInput): string {
   const params = new URLSearchParams();
   if (stage) params.set('stage', stage);
   if (isIsoDate(from)) params.set('from', from);
   if (isIsoDate(to)) params.set('to', to);
+  if (page && page > 0) params.set('page', String(page));
   const query = params.toString();
   return query ? `/records?${query}` : '/records';
 }

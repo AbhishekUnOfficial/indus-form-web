@@ -19,6 +19,8 @@ import {
   missingRequiredFields,
 } from '@/lib/records/document';
 
+const LAST_DRAFT_KEY = 'indus-form:draft:last';
+
 type EntryFormProps = {
   mode: 'create' | 'edit';
   employeeName: string;
@@ -71,36 +73,42 @@ export function EntryForm({ mode, employeeName, initial, record }: EntryFormProp
     });
   }, [mode]);
 
-  // Drafts belong to unsaved work only; an opened record is already saved.
+  // Reopening New entry returns the work you left, like the Flutter start page.
   useEffect(() => {
     if (mode !== 'create' || loadedDraft.current) return;
     loadedDraft.current = true;
     try {
-      const raw = localStorage.getItem(draftKey(stage, indusId, refNo));
+      const raw = localStorage.getItem(LAST_DRAFT_KEY);
       if (!raw) return;
       const draft = JSON.parse(raw) as {
+        stage?: string;
+        indusId?: string;
+        refNo?: string;
         auditDate?: string;
         values?: Record<string, string>;
-        stage?: string;
       };
-      if (draft.values) setValues(draft.values);
-      if (draft.auditDate) setAuditDate(draft.auditDate);
       if (draft.stage) setStage(draft.stage);
+      if (draft.indusId) setIndusId(draft.indusId);
+      if (draft.refNo) setRefNo(draft.refNo);
+      if (draft.auditDate) setAuditDate(draft.auditDate);
+      if (draft.values) setValues(draft.values);
       setRestored(true);
     } catch {
       // A corrupt draft is not worth blocking the form.
     }
-  }, [mode, stage, indusId, refNo]);
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== 'create') return;
-    if (!indusId.trim() || !refNo.trim()) return;
+    const typed = indusId.trim() || refNo.trim() || Object.values(values).some((value) => value.trim());
+    if (!typed) return;
     const timer = setTimeout(() => {
       try {
-        localStorage.setItem(
-          draftKey(stage, indusId, refNo),
-          JSON.stringify({ stage, auditDate, values, savedAt: Date.now() }),
-        );
+        const payload = JSON.stringify({ stage, indusId, refNo, auditDate, values, savedAt: Date.now() });
+        localStorage.setItem(LAST_DRAFT_KEY, payload);
+        if (indusId.trim() && refNo.trim()) {
+          localStorage.setItem(draftKey(stage, indusId, refNo), payload);
+        }
       } catch {
         // Storage full or blocked: the form still works, it just will not restore.
       }
@@ -156,6 +164,7 @@ export function EntryForm({ mode, employeeName, initial, record }: EntryFormProp
 
       if (mode === 'create') {
         try {
+          localStorage.removeItem(LAST_DRAFT_KEY);
           localStorage.removeItem(draftKey(stage, indusId, refNo));
         } catch {
           // Nothing to clean up.
@@ -172,6 +181,7 @@ export function EntryForm({ mode, employeeName, initial, record }: EntryFormProp
 
   function discardDraft() {
     try {
+      localStorage.removeItem(LAST_DRAFT_KEY);
       localStorage.removeItem(draftKey(stage, indusId, refNo));
     } catch {
       // Ignore.

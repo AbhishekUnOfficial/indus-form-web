@@ -77,4 +77,6 @@ test('filter links only carry valid ISO dates', () => {
     '/records?stage=C3&from=2026-12-01&to=2026-12-09',
   );
   assert.equal(recordsHref({ from: 'yesterday', to: '' }), '/records');
+  assert.equal(recordsHref({ stage: 'C3', page: 2 }), '/records?stage=C3&page=2');
+  assert.equal(recordsHref({ page: 0 }), '/records');
 });

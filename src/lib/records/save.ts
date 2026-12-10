@@ -51,11 +51,13 @@ export async function pushRecord(input: {
   if (rejection) return { ok: false, message: rejection };
 
   if (Array.isArray(response.conflicts) && response.conflicts.length > 0) {
+    const isNew = input.baseRev === 0;
     return {
       ok: false,
-      duplicate: true,
-      message:
-        'An entry with this INDUS ID, REF NO, stage and audit date already exists. Open it from Saved entries to work on that copy.',
+      duplicate: isNew,
+      message: isNew
+        ? 'An entry with this INDUS ID, REF NO, stage and audit date already exists. Open it from Saved entries to work on that copy.'
+        : 'This entry was changed on the server after you opened it. Open it again from Saved entries and reapply your changes.',
     };
   }
 

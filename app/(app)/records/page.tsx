@@ -8,7 +8,7 @@ import { DateFilters } from '@/components/records/date-filters';
 
 export const dynamic = 'force-dynamic';
 
-type SearchParams = { stage?: string; from?: string; to?: string };
+type SearchParams = { stage?: string; from?: string; to?: string; page?: string };
 
 const PAGE_SIZE = 100;
 
@@ -18,8 +18,9 @@ export default async function RecordsPage({
   searchParams: Promise<SearchParams>;
 }) {
   await requireAuditAccess();
-  const { stage: rawStage, from, to } = await searchParams;
+  const { stage: rawStage, from, to, page: rawPage } = await searchParams;
   const stage = rawStage && rawStage.trim() ? rawStage.trim().toUpperCase() : undefined;
+  const page = Math.max(0, Number.parseInt(rawPage ?? '0', 10) || 0);
 
   const supabase = await getSupabaseServerClient();
   let query = supabase
@@ -28,14 +29,16 @@ export default async function RecordsPage({
     .eq('deleted', false)
     .order('k_date', { ascending: false })
     .order('updated_at', { ascending: false })
-    .limit(PAGE_SIZE);
+    .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
   if (stage) query = query.eq('k_stage', stage);
   if (isIsoDate(from)) query = query.gte('k_date', from);
   if (isIsoDate(to)) query = query.lte('k_date', to);
 
   const { data, error } = await query;
-  const records = ((data ?? []) as RecordRow[]).map(toAuditRecord);
+  const rows = (data ?? []) as RecordRow[];
+  const hasMore = rows.length > PAGE_SIZE;
+  const records = rows.slice(0, PAGE_SIZE).map(toAuditRecord);
   const filtered = Boolean(stage || isIsoDate(from) || isIsoDate(to));
 
   return (
@@ -48,7 +51,8 @@ export default async function RecordsPage({
       {!error && (
         <p className="page-count">
           {records.length}
-          {records.length === PAGE_SIZE ? '+' : ''} {records.length === 1 ? 'entry' : 'entries'}
+          {hasMore ? '+' : ''} {records.length === 1 ? 'entry' : 'entries'}
+          {page > 0 ? ` · page ${page + 1}` : ''}
         </p>
       )}
 
@@ -75,7 +79,6 @@ export default async function RecordsPage({
       </div>
 
       <DateFilters />
-
       {!error && records.length === 0 && (
         <p className="empty">
           {filtered
@@ -104,6 +107,17 @@ export default async function RecordsPage({
             </li>
           ))}
         </ul>
+      )}
+
+      {(page > 0 || hasMore) && (
+        <nav className="pager" aria-label="More entries">
+          {page > 0 ? (
+            <Link href={recordsHref({ stage, from, to, page: page - 1 })}>Newer</Link>
+          ) : (
+            <span />
+          )}
+          {hasMore && <Link href={recordsHref({ stage, from, to, page: page + 1 })}>Older</Link>}
+        </nav>
       )}
     </section>
   );
